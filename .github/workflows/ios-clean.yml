@@ -10,7 +10,7 @@ jobs:
   ios:
     name: iOS (Unsigned IPA)
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 300
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       IPHONEOS_DEPLOYMENT_TARGET: "16.0"
@@ -34,7 +34,7 @@ jobs:
           workspaces: ./src-tauri -> target
       - name: Ensure iOS CLI dependencies
         run: |
-          for pkg in xcodegen cocoapods; do
+                    for pkg in xcodegen; do
             brew list "$pkg" >/dev/null 2>&1 || brew install "$pkg"
           done
       - run: npm ci
