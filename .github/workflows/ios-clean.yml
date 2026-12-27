@@ -34,7 +34,7 @@ jobs:
           workspaces: ./src-tauri -> target
       - name: Ensure iOS CLI dependencies
         run: |
-                    for pkg in xcodegen; do
+          for pkg in xcodegen; do
             brew list "$pkg" >/dev/null 2>&1 || brew install "$pkg"
           done
       - run: npm ci
