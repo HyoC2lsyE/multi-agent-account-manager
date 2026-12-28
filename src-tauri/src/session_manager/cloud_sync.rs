@@ -1,3 +1,5 @@
+// Modified by HyoC2lsyE on 2026-12-28: Synced muse_direct_include_history
+// preference (cherry-picked from upstream commit 2b15268).
 use super::*;
 
 fn should_accept_incoming_sync_cookie(
@@ -287,6 +289,7 @@ impl SessionManager {
             translation_secondary_lang: Some(s.translation_secondary_lang.clone()),
             translation_muse_uuids: s.translation_muse_uuids.clone(),
             muse_video_auto_switch_enabled: Some(s.muse_video_auto_switch_enabled),
+            muse_direct_include_history: Some(s.muse_direct_include_history),
             muse_video_switch_scope: Some(s.muse_video_switch_scope.clone()),
             muse_video_switch_group: s.muse_video_switch_group.clone(),
             muse_video_cooldown_hours: Some(s.muse_video_cooldown_hours),
@@ -1523,6 +1526,9 @@ impl SessionManager {
             }
             if let Some(v) = prefs.muse_video_auto_switch_enabled {
               s.muse_video_auto_switch_enabled = v;
+            }
+            if let Some(v) = prefs.muse_direct_include_history {
+              s.muse_direct_include_history = v;
             }
             if let Some(v) = prefs.muse_video_switch_scope.filter(|sc| {
               matches!(sc.as_str(), "same_group" | "specific_group" | "all")

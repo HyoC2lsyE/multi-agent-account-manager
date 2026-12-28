@@ -1,3 +1,5 @@
+// Modified by HyoC2lsyE on 2026-12-28: Emitted incremental group message patch
+// instead of full snapshot broadcast (cherry-picked from upstream commit 2b15268).
 use super::*;
 
 impl SessionManager {
@@ -3502,11 +3504,12 @@ impl SessionManager {
           );
         }
       }
-      (Some(Self::snapshot_from_locked(&locked)), notify_info)
+      let patched_msg = locked.store.group_chats[group_index].messages[message_index].clone();
+      (Some(patched_msg), notify_info)
     };
 
-    if let Some(snap) = snap_opt {
-      self.emit_snapshot(app, &snap);
+    if let Some(patched_msg) = snap_opt {
+      Self::emit_group_message_patch(app, group_id, &patched_msg);
       if let Some((title, body)) = notify_info {
         self
           .notify_ai_reply(

@@ -1,3 +1,6 @@
+// Modified by HyoC2lsyE on 2026-12-28: Targeted emit_snapshot to manager
+// window, added emit_group_message_patch, and throttled emit_stream_text
+// (cherry-picked from upstream commit 2b15268; auto-approve changes excluded).
 use crate::group_transport;
 use crate::group_transport::ResolvedMemberTransport;
 use crate::note_agent;
@@ -3154,10 +3157,50 @@ impl SessionManager {
   }
 
   pub(crate) fn emit_snapshot(&self, app: &AppHandle, snap: &ManagerSnapshot) {
-    let _ = app.emit("manager-state-changed", snap);
+    let _ = app.emit_to("manager", "manager-state-changed", snap);
+  }
+
+  pub(crate) fn emit_group_message_patch(
+    app: &AppHandle,
+    group_id: &str,
+    message: &GroupChatMessage,
+  ) -> bool {
+    #[derive(Clone, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct GroupMessagePatchEvent<'a> {
+      group_id: &'a str,
+      message: &'a GroupChatMessage,
+    }
+    app
+      .emit_to(
+        "manager",
+        "manager-group-message-patch",
+        GroupMessagePatchEvent { group_id, message },
+      )
+      .is_ok()
   }
 
   fn emit_stream_text(app: &AppHandle, key: &str, id: &str, content: &str) -> bool {
+    static LAST_STREAM_EMIT_MS: std::sync::OnceLock<
+      std::sync::Mutex<HashMap<(String, String), u64>>,
+    > = std::sync::OnceLock::new();
+    const STREAM_EMIT_MIN_INTERVAL_MS: u64 = 60;
+    if content.len() > 16 {
+      let now = now_ms();
+      let map = LAST_STREAM_EMIT_MS.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+      if let Ok(mut guard) = map.lock() {
+        let entry_key = (key.to_string(), id.to_string());
+        if let Some(prev) = guard.get(&entry_key) {
+          if now.saturating_sub(*prev) < STREAM_EMIT_MIN_INTERVAL_MS {
+            return true;
+          }
+        }
+        guard.insert(entry_key, now);
+        if guard.len() > 64 {
+          guard.retain(|_, ts| now.saturating_sub(*ts) < 60_000);
+        }
+      }
+    }
     app.emit_to("manager", "manager-stream-text", (key, id, content)).is_ok()
   }
 

@@ -1,3 +1,5 @@
+// Modified by HyoC2lsyE on 2026-12-28: Wired muse_direct_include_history
+// into update_app_settings (cherry-picked from upstream commit 2b15268).
 #[cfg(desktop)]
 mod browser_bridge;
 mod desktop_tools;
@@ -1794,6 +1796,7 @@ async fn update_app_settings(
   translation_secondary_lang: Option<String>,
   translation_muse_uuids: Option<Vec<String>>,
   muse_video_auto_switch_enabled: Option<bool>,
+  muse_direct_include_history: Option<bool>,
   muse_video_switch_scope: Option<String>,
   muse_video_switch_group: Option<String>,
   muse_video_cooldown_hours: Option<u16>,
@@ -1831,6 +1834,7 @@ async fn update_app_settings(
       translation_secondary_lang,
       translation_muse_uuids,
       muse_video_auto_switch_enabled,
+      muse_direct_include_history,
       muse_video_switch_scope,
       muse_video_switch_group,
       muse_video_cooldown_hours,

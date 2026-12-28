@@ -1,3 +1,6 @@
+// Modified by HyoC2lsyE on 2026-12-28: Repointed update endpoints to
+// HyoC2lsyE/multi-agent-account-manager, locked github.com download path prefix,
+// and enforced mandatory SHA-256 verification before installing updates.
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -7,11 +10,13 @@ use tauri::Emitter;
 use url::Url;
 
 const LATEST_MANIFEST_URL: &str =
-  "https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/latest.json";
+  "https://github.com/HyoC2lsyE/multi-agent-account-manager/releases/latest/download/latest.json";
 const GITHUB_LATEST_API_URL: &str =
-  "https://api.github.com/repos/ldjx7/multi-agent-account-manager/releases/latest";
+  "https://api.github.com/repos/HyoC2lsyE/multi-agent-account-manager/releases/latest";
 const RELEASES_PAGE_URL: &str =
-  "https://github.com/ldjx7/multi-agent-account-manager/releases";
+  "https://github.com/HyoC2lsyE/multi-agent-account-manager/releases";
+const ALLOWED_GITHUB_DOWNLOAD_PATH_PREFIX: &str =
+  "/HyoC2lsyE/multi-agent-account-manager/releases/download/";
 const RAW_SERVER_URL: &str = match option_env!("DIEHAO_SERVER_URL") {
   Some(v) => v,
   None => "",
@@ -236,6 +241,11 @@ fn validate_download_url(raw: &str) -> Result<Url, String> {
   let host = parsed.host_str().ok_or_else(|| "更新地址缺少主机名".to_string())?;
   if !is_allowed_github_host(host) && !is_allowed_server_host(host) {
     return Err(format!("不支持的更新源主机: {host}"));
+  }
+  if host.eq_ignore_ascii_case("github.com")
+    && !parsed.path().starts_with(ALLOWED_GITHUB_DOWNLOAD_PATH_PREFIX)
+  {
+    return Err("更新包下载地址不在允许的仓库发布路径下".to_string());
   }
   Ok(parsed)
 }
@@ -707,15 +717,15 @@ async fn download_to_updates_cache(
   std::fs::create_dir_all(&updates_dir).map_err(|e| format!("创建更新目录失败: {e}"))?;
 
   let dest_path = updates_dir.join(filename);
-  let expected_hex = extract_sha256_digest(expected_sha256);
+  let Some(expected_hex) = extract_sha256_digest(expected_sha256) else {
+    return Err("更新清单缺少有效的 SHA-256 校验值，已拒绝下载安装".to_string());
+  };
 
-  if let Some(ref want) = expected_hex {
-    if dest_path.is_file() {
-      if let Ok(actual) = compute_file_sha256_hex(&dest_path) {
-        if actual == *want {
-          let len = std::fs::metadata(&dest_path).map(|m| m.len()).unwrap_or(0);
-          return Ok((dest_path, len));
-        }
+  if dest_path.is_file() {
+    if let Ok(actual) = compute_file_sha256_hex(&dest_path) {
+      if actual == expected_hex {
+        let len = std::fs::metadata(&dest_path).map(|m| m.len()).unwrap_or(0);
+        return Ok((dest_path, len));
       }
     }
   }
@@ -783,11 +793,9 @@ async fn download_to_updates_cache(
   );
 
   let actual_hex = format!("{:x}", hasher.finalize());
-  if let Some(want) = expected_hex {
-    if actual_hex != want {
-      let _ = std::fs::remove_file(&part_path);
-      return Err("更新包 SHA-256 校验失败，请重试".to_string());
-    }
+  if actual_hex != expected_hex {
+    let _ = std::fs::remove_file(&part_path);
+    return Err("更新包 SHA-256 校验失败，请重试".to_string());
   }
 
   if dest_path.exists() {
@@ -1092,11 +1100,12 @@ pub async fn download_and_install_update(
 
   #[cfg(target_os = "android")]
   {
-    let sha = extract_sha256_digest(req.sha256.as_deref());
+    let sha = extract_sha256_digest(req.sha256.as_deref())
+      .ok_or_else(|| "更新清单缺少有效的 SHA-256 校验值，已拒绝下载安装".to_string())?;
     let res = crate::platform::mobile::download_and_install_apk(
       app,
       validated_url.as_str(),
-      sha.as_deref(),
+      Some(sha.as_str()),
       &filename,
       &user_agent,
     )
@@ -1801,5 +1810,21 @@ mod tests {
     let flat: serde_json::Value = serde_json::from_str(raw).expect("flat json");
     let parsed_flat = parse_remote_thanks_config(flat).expect("parse flat thanks");
     assert_eq!(parsed_flat.wechat.len(), 1);
+  }
+
+  #[test]
+  fn validate_download_url_enforces_fork_path_prefix() {
+    assert!(validate_download_url(
+      "https://github.com/HyoC2lsyE/multi-agent-account-manager/releases/download/v0.9.16/account-manager-windows-x64-setup.exe"
+    )
+    .is_ok());
+    assert!(validate_download_url(
+      "https://github.com/ldjx7/multi-agent-account-manager/releases/download/v0.9.16/account-manager-windows-x64-setup.exe"
+    )
+    .is_err());
+    assert!(validate_download_url(
+      "https://github.com/HyoC2lsyE/multi-agent-account-manager/releases/download/../../../ldjx7/multi-agent-account-manager/releases/download/v0.9.16/a.exe"
+    )
+    .is_err());
   }
 }

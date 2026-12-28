@@ -1,3 +1,5 @@
+// Modified by HyoC2lsyE on 2026-12-28: Added muse_direct_include_history
+// to SyncAppPreferences (cherry-picked from upstream commit 2b15268).
 use crate::platform::ImportedCookieSpec;
 use crate::storage::{
   now_ms, AccountRecord, BrowserBridgeConfig, CloudSyncProvider, ComputerUseSettings,
@@ -88,6 +90,8 @@ pub struct SyncAppPreferences {
   pub translation_muse_uuids: Vec<String>,
   #[serde(default)]
   pub muse_video_auto_switch_enabled: Option<bool>,
+  #[serde(default)]
+  pub muse_direct_include_history: Option<bool>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub muse_video_switch_scope: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]

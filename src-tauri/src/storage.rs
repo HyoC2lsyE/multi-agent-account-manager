@@ -1,3 +1,6 @@
+// Modified by HyoC2lsyE on 2026-12-28: Added muse_direct_include_history
+// field to AppSettings (cherry-picked from upstream commit 2b15268; telemetry
+// default-off and migration resets preserved unchanged).
 use crate::providers::ProviderId;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -847,6 +850,8 @@ pub struct AppSettings {
   pub translation_muse_uuids: Vec<String>,
   #[serde(default)]
   pub muse_video_auto_switch_enabled: bool,
+  #[serde(default)]
+  pub muse_direct_include_history: bool,
   #[serde(default = "default_muse_video_switch_scope")]
   pub muse_video_switch_scope: String,
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -898,6 +903,7 @@ impl Default for AppSettings {
       translation_secondary_lang: default_translation_secondary_lang(),
       translation_muse_uuids: Vec::new(),
       muse_video_auto_switch_enabled: false,
+      muse_direct_include_history: false,
       muse_video_switch_scope: default_muse_video_switch_scope(),
       muse_video_switch_group: None,
       muse_video_cooldown_hours: default_muse_video_cooldown_hours(),

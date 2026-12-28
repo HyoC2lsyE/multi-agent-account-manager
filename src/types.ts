@@ -1,3 +1,5 @@
+// Modified by HyoC2lsyE on 2026-12-28: Added museDirectIncludeHistory to
+// AppSettings (cherry-picked from upstream commit 2b15268).
 export type ProviderId = string;
 export type AuthState = "unknown" | "authenticated" | "logged_out";
 export type ThemeMode = "system" | "light" | "dark";
@@ -359,6 +361,7 @@ export interface AppSettings {
   translationSecondaryLang?: string;
   translationMuseUuids?: string[];
   museVideoAutoSwitchEnabled?: boolean;
+  museDirectIncludeHistory?: boolean;
   museVideoSwitchScope?: "same_group" | "specific_group" | "all";
   museVideoSwitchGroup?: string | null;
   museVideoCooldownHours?: number;
